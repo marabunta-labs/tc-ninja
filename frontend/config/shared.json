@@ -20,6 +20,8 @@
         ]
       },
       "sourceFetchers": {
+        "https://help.instagram.com/581066165581870?locale=es_ES": ["playwright", "jina"],
+        "https://help.instagram.com/581066165581870?locale=en_US": ["playwright", "jina"],
         "https://privacycenter.instagram.com/policy?locale=es_ES": ["playwright", "jina"],
         "https://privacycenter.instagram.com/policy?locale=en_US": ["playwright", "jina"]
       },
@@ -143,6 +145,8 @@
         ]
       },
       "sourceFetchers": {
+        "https://www.facebook.com/legal/terms?locale=es_ES": ["playwright", "jina"],
+        "https://www.facebook.com/legal/terms?locale=en_US": ["playwright", "jina"],
         "https://www.facebook.com/privacy/policy/?locale=es_ES": ["playwright", "jina"],
         "https://www.facebook.com/privacy/policy/?locale=en_US": ["playwright", "jina"]
       },
@@ -183,7 +187,9 @@
       },
       "sourceFetchers": {
         "https://www.youtube.com/t/terms?hl=es": ["direct", "playwright", "jina"],
-        "https://www.youtube.com/t/terms?hl=en": ["direct", "playwright", "jina"]
+        "https://www.youtube.com/t/terms?hl=en": ["direct", "playwright", "jina"],
+        "https://policies.google.com/privacy?hl=es": ["direct", "playwright", "jina"],
+        "https://policies.google.com/privacy?hl=en": ["direct", "playwright", "jina"]
       },
       "icon": {
         "viewBox": "0 0 24 24",
