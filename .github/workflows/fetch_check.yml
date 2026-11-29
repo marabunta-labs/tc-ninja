@@ -18,7 +18,7 @@ jobs:
       - name: Install Playwright Chromium
         working-directory: scripts
         run: uv run playwright install --with-deps chromium
-      - name: Fetch the unstable sources from a GitHub runner (read-only: nothing is stored)
+      - name: Fetch the unstable sources from a GitHub runner (read-only, nothing is stored)
         working-directory: scripts
         run: |
           uv run python - <<'PY'
