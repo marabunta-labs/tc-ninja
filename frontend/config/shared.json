@@ -107,7 +107,7 @@
         "https://twitter.com/es/tos": ["direct", "playwright", "jina"],
         "https://twitter.com/es/privacy": ["direct", "playwright", "jina"],
         "https://twitter.com/en/tos": ["direct", "playwright", "jina"],
-        "https://twitter.com/en/privacy": ["direct", "playwright", "jina"]
+        "https://twitter.com/en/privacy": ["jina", "direct", "playwright"]
       },
       "icon": {
         "viewBox": "0 0 24 24",
@@ -188,8 +188,8 @@
       "sourceFetchers": {
         "https://www.youtube.com/t/terms?hl=es": ["direct", "playwright", "jina"],
         "https://www.youtube.com/t/terms?hl=en": ["direct", "playwright", "jina"],
-        "https://policies.google.com/privacy?hl=es": ["direct", "playwright", "jina"],
-        "https://policies.google.com/privacy?hl=en": ["direct", "playwright", "jina"]
+        "https://policies.google.com/privacy?hl=es": ["firecrawl", "direct", "playwright", "jina"],
+        "https://policies.google.com/privacy?hl=en": ["firecrawl", "direct", "playwright", "jina"]
       },
       "icon": {
         "viewBox": "0 0 24 24",
@@ -331,6 +331,10 @@
           "https://r.jina.ai/https://telegram.org/privacy?setln=en"
         ]
       },
+      "sourceFetchers": {
+        "https://telegram.org/privacy?setln=es": ["firecrawl", "jina", "direct", "playwright"],
+        "https://telegram.org/privacy?setln=en": ["firecrawl", "jina", "playwright", "direct"]
+      },
       "icon": {
         "viewBox": "0 0 24 24",
         "fill": "currentColor",
@@ -365,6 +369,9 @@
           "https://r.jina.ai/https://bereal.com/en/terms",
           "https://r.jina.ai/https://bereal.com/en/privacy"
         ]
+      },
+      "sourceFetchers": {
+        "https://bereal.com/en/terms": ["firecrawl", "jina", "direct", "playwright"]
       },
       "icon": {
         "viewBox": "0 0 24 24",
