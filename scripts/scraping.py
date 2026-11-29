@@ -45,10 +45,10 @@ def real_url(url: str) -> str:
     return url[len(JINA_PREFIX):] if url.startswith(JINA_PREFIX) else url
 
 
-def _headers() -> dict[str, str]:
+def _headers(use_key: bool = True) -> dict[str, str]:
     headers = {"X-Retain-Images": "none", "User-Agent": "tc-ninja-scraper/1.0"}
     api_key = os.getenv("JINA_API_KEY")
-    if api_key:
+    if api_key and use_key:
         headers["Authorization"] = f"Bearer {api_key}"
     return headers
 
@@ -58,14 +58,15 @@ def request_delay() -> float:
     return 0.3 if os.getenv("JINA_API_KEY") else 3.2
 
 
-def fetch_source(url: str, session: requests.Session | None = None, sleep=time.sleep) -> str:
+def fetch_source(url: str, session: requests.Session | None = None, sleep=time.sleep,
+                 use_key: bool = True, attempts: int = MAX_ATTEMPTS) -> str:
     """Download *url* with timeout and exponential backoff on transient errors."""
     http = session or requests
     last_error = "unknown error"
-    for attempt in range(1, MAX_ATTEMPTS + 1):
+    for attempt in range(1, attempts + 1):
         wait = 2 ** attempt
         try:
-            response = http.get(url, headers=_headers(), timeout=REQUEST_TIMEOUT)
+            response = http.get(url, headers=_headers(use_key), timeout=REQUEST_TIMEOUT)
         except (requests.Timeout, requests.ConnectionError) as e:
             last_error = f"{type(e).__name__}: {e}"
         else:
@@ -77,7 +78,7 @@ def fetch_source(url: str, session: requests.Session | None = None, sleep=time.s
             retry_after = response.headers.get("Retry-After", "")
             if retry_after.isdigit():
                 wait = min(int(retry_after), 60)
-        if attempt < MAX_ATTEMPTS:
+        if attempt < attempts:
             sleep(wait)
     raise FetchError(f"{real_url(url)} — {last_error}")
 

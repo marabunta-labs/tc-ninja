@@ -103,3 +103,38 @@ def test_firecrawl_errors_become_fetch_errors(monkeypatch, resp):
     monkeypatch.setattr(fetchers.requests, "post", lambda *a, **k: resp)
     with pytest.raises(scraping.FetchError):
         fetchers._fetch_firecrawl("https://x.com/t", "en")
+
+
+def _jina_calls(monkeypatch, anonymous_ok):
+    calls = []
+
+    def fake(url, session=None, sleep=None, use_key=True, attempts=4):
+        calls.append(use_key)
+        if not use_key and not anonymous_ok:
+            raise scraping.FetchError("HTTP 401")
+        return EN
+
+    monkeypatch.setattr(fetchers.scraping, "fetch_source", fake)
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    return calls
+
+
+def test_jina_tries_the_free_anonymous_tier_before_spending_tokens(monkeypatch):
+    monkeypatch.setenv("JINA_API_KEY", "k")
+    calls = _jina_calls(monkeypatch, anonymous_ok=True)
+    assert fetchers._fetch_jina("https://x.com/t", "en") == EN
+    assert calls == [False]
+
+
+def test_jina_falls_back_to_the_key_when_the_anonymous_tier_refuses(monkeypatch):
+    monkeypatch.setenv("JINA_API_KEY", "k")
+    calls = _jina_calls(monkeypatch, anonymous_ok=False)
+    assert fetchers._fetch_jina("https://x.com/t", "en") == EN
+    assert calls == [False, True]
+
+
+def test_jina_without_a_key_stays_anonymous(monkeypatch):
+    monkeypatch.delenv("JINA_API_KEY", raising=False)
+    calls = _jina_calls(monkeypatch, anonymous_ok=True)
+    fetchers._fetch_jina("https://x.com/t", "en")
+    assert calls == [True]  # the default call; _headers adds no key when none is set

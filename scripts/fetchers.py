@@ -66,8 +66,18 @@ def _extract(html: str) -> str:
 
 def _fetch_jina(url: str, lang: str) -> str:
     import time
-    text = scraping.fetch_source(scraping.JINA_PREFIX + scraping.real_url(url))
-    time.sleep(scraping.request_delay())
+    jina_url = scraping.JINA_PREFIX + scraping.real_url(url)
+    if not os.getenv("JINA_API_KEY"):
+        text = scraping.fetch_source(jina_url)
+        time.sleep(scraping.request_delay())
+        return text
+    # Free anonymous tier first (20 requests/minute, spends no tokens); the key (tokens) only when it refuses.
+    try:
+        text = scraping.fetch_source(jina_url, use_key=False, attempts=1)
+        time.sleep(3.2)
+    except FetchError:
+        text = scraping.fetch_source(jina_url)
+        time.sleep(0.3)
     return text
 
 
