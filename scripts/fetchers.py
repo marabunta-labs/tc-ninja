@@ -6,6 +6,7 @@ a fetcher whose dependency is missing is skipped with a clear message.
 from __future__ import annotations
 
 import logging
+import os
 from dataclasses import dataclass
 from urllib.parse import urlparse
 
@@ -16,7 +17,7 @@ from scraping import FetchError, InvalidContent
 
 log = logging.getLogger(__name__)
 
-DEFAULT_CHAIN = ["jina", "direct", "playwright"]
+DEFAULT_CHAIN = ["jina", "direct", "playwright", "firecrawl"]
 
 LOCALES = {"es": "es-ES", "en": "en-US"}
 ACCEPT_LANGUAGE = {"es": "es-ES,es;q=0.9,en;q=0.3", "en": "en-US,en;q=0.9"}
@@ -86,6 +87,30 @@ def _fetch_direct(url: str, lang: str) -> str:
     return _extract(r.text)
 
 
+def _fetch_firecrawl(url: str, lang: str) -> str:
+    """Last resort: Firecrawl's managed scraper (free plan: 1000 credits/month, 1 per page), only if a key is set."""
+    api_key = os.getenv("FIRECRAWL_API_KEY")
+    if not api_key:
+        raise FetcherUnavailable("FIRECRAWL_API_KEY not set")
+    try:
+        r = requests.post(
+            "https://api.firecrawl.dev/v2/scrape",
+            headers={"Authorization": f"Bearer {api_key}"},
+            json={"url": scraping.real_url(url), "formats": ["markdown"], "onlyMainContent": True,
+                  "headers": {"Accept-Language": ACCEPT_LANGUAGE[lang]}},
+            timeout=120,
+        )
+    except requests.RequestException as e:
+        raise FetchError(f"{type(e).__name__}: {e}") from e
+    if r.status_code != 200:
+        raise FetchError(f"HTTP {r.status_code}")
+    body = r.json()
+    markdown = (body.get("data") or {}).get("markdown") if body.get("success") else None
+    if not markdown:
+        raise FetchError("empty response")
+    return markdown
+
+
 _EXPAND_JS = """
 () => {
   let n = 0;
@@ -146,13 +171,13 @@ def _fetch_playwright(url: str, lang: str) -> str:
     return _extract(html)
 
 
-FETCHERS = {"jina": _fetch_jina, "direct": _fetch_direct, "playwright": _fetch_playwright}
+FETCHERS = {"jina": _fetch_jina, "direct": _fetch_direct, "playwright": _fetch_playwright, "firecrawl": _fetch_firecrawl}
 
 
 def chain_for(platform_cfg: dict, url: str) -> list[str] | None:
     """Per-source override from a platform's ``sourceFetchers`` (keyed by real URL), else None."""
     chain = (platform_cfg.get("sourceFetchers") or {}).get(scraping.real_url(url))
-    return list(chain) if chain else None
+    return [*chain, *(["firecrawl"] if "firecrawl" not in chain else [])] if chain else None
 
 
 def fetch_source_text(url: str, lang: str, fetchers: list[str] | None = None) -> Fetched:

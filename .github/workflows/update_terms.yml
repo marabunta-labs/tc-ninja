@@ -61,6 +61,8 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           JINA_API_KEY: ${{ secrets.JINA_API_KEY }}
+          # Optional: last-resort fetcher for pages the others cannot get (free plan: 1000 credits/month).
+          FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
           # Optional: enables the Gemini changelog stored with each new T&C version.
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           # Passed through env (not interpolated into the script) to avoid shell injection.

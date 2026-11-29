@@ -54,12 +54,12 @@ def env(monkeypatch):
     monkeypatch.setattr(ut, "embed_chunks", lambda texts: [[0.0] * 384 for _ in texts])
     monkeypatch.setattr(ut, "purge_old_versions", lambda *a: None)
     monkeypatch.setattr(ut, "build_changes", lambda *a, **k: {"previous_version": a[2], "added": 1, "removed": 1})
-    state = {"text": NEW_TEXT, "language_ok": True}
+    state = {"text": NEW_TEXT, "language_ok": True, "fetcher": "jina"}
 
     def fake_fetch(url, lang, chain):
         if state["text"] is None:
             raise FetchError("blocked")
-        return Fetched(state["text"], "jina", state["language_ok"], "en")
+        return Fetched(state["text"], state["fetcher"], state["language_ok"], "en")
 
     monkeypatch.setattr(ut, "fetch_source_text", fake_fetch)
     return db, state
@@ -151,7 +151,7 @@ def test_daily_quota_stops_the_run_cleanly_and_keeps_the_data(env, monkeypatch, 
     monkeypatch.setattr(ut, "PLATFORMS", [PLATFORM, {"id": "Other", "scrapeUrls": {"en": ["https://o.org"], "es": ["https://o.org/es"]}}])
     assert ut.main([]) == 0  # deferred is not a failure: the run stays green and resumes next time
     out = capsys.readouterr().out
-    assert "quota exhausted" in out and "3 deferred" in out
+    assert "quota/budget reached" in out and "3 deferred" in out
     assert len(db.versions) == 1 and not db.chunks and not db.activated  # nothing written
 
 
@@ -180,3 +180,43 @@ def test_embeddings_of_another_model_are_not_reused(env, monkeypatch):
     state["text"] = NEW_TEXT
     ut.process_platform_lang(PLATFORM, "en")
     assert embedded
+
+
+def test_run_budget_defers_a_pair_that_would_not_fit_instead_of_wasting_embeddings(env, monkeypatch, capsys):
+    db, _ = env
+    embedded = []
+    monkeypatch.setattr(ut, "embed_chunks", lambda texts: embedded.extend(texts) or [[1.0] * 384 for _ in texts])
+    monkeypatch.setattr(ut, "EMBED_BUDGET", 1)  # the first pair always runs; the second needs more than what is left
+    monkeypatch.setattr(ut, "PLATFORMS", [PLATFORM, {"id": "Other", "scrapeUrls": {"en": ["https://o.org"], "es": ["https://o.org/es"]}}])
+    assert ut.main([]) == 0
+    out = capsys.readouterr().out
+    assert "run budget of 1 embeddings reached" in out and "deferred" in out
+    assert len(db.versions) == 1  # only the first pair was stored
+
+
+def _stored_current(db, source_hashes):
+    db.versions.append({"id": 1, "platform": "Telegram", "language": "en", "status": "current",
+                        "version": "2026-01-01", "content_hash": "old", "full_text": OLD_TEXT, "stats": {},
+                        "source_hashes": source_hashes, "embedding_model": ut.EMBEDDING["id"]})
+
+
+def test_text_from_a_fallback_fetcher_does_not_replace_the_stored_version(env, capsys):
+    db, state = env
+    _stored_current(db, {"https://t.org/tos": "other-hash"})
+    state["fetcher"] = "direct"  # jina is the primary: this text may just be another rendering
+    assert ut.process_platform_lang(PLATFORM, "en") == "failed"
+    assert "fallback fetcher" in capsys.readouterr().out
+    assert len(db.versions) == 1 and not db.chunks and not db.activated
+
+
+def test_first_version_may_come_from_a_fallback_fetcher(env):
+    db, state = env
+    state["fetcher"] = "direct"
+    assert ut.process_platform_lang(PLATFORM, "en") == "updated"
+
+
+def test_force_overrides_the_fallback_guard(env):
+    db, state = env
+    _stored_current(db, {"https://t.org/tos": "other-hash"})
+    state["fetcher"] = "direct"
+    assert ut.process_platform_lang(PLATFORM, "en", force=True) == "updated"

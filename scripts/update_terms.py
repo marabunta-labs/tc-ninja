@@ -30,7 +30,7 @@ from dotenv import load_dotenv
 
 from changes import build_changes
 from chunking import Chunk, chunk_document
-from fetchers import chain_for, fetch_source_text
+from fetchers import DEFAULT_CHAIN, chain_for, fetch_source_text
 from scraping import (
     FetchError,
     InvalidContent,
@@ -67,6 +67,11 @@ def get_supabase():
 class QuotaExhausted(Exception):
     """The embeddings DAILY quota is used up (free tier: 1000 texts/day). Stop; the next run resumes."""
 
+
+# The free tier allows 1000 embedded texts per day for the whole Gemini project, and the backend embeds every
+# user question from that same quota. A run stops BEFORE a pair that would not fit, so users keep the headroom.
+EMBED_BUDGET = int(os.getenv("EMBED_BUDGET", "600"))
+_embedded_this_run = 0
 
 EMBED_BATCH = 50      # texts per Gemini request
 EMBED_RETRIES = 8     # on rate limits (429) / transient errors, waiting 5 s, 10 s, 20 s... (max 65 s)
@@ -182,23 +187,27 @@ def taken_version_tags(platform: str, lang: str, prefix: str) -> set[str]:
     return {r["version"] for r in (resp.data or [])}
 
 
-def download_sources(platform: dict, lang: str) -> tuple[list[tuple[str, str]], list[str], list[str]]:
+def download_sources(platform: dict, lang: str) -> tuple[list[tuple[str, str]], list[str], list[str], list[str]]:
     """Fetch, clean and validate every source through its fetcher chain.
 
-    Returns ``(sources, language_mismatches, fetchers_used)``. Raises FetchError or
+    Returns ``(sources, language_mismatches, fetchers_used, degraded)``, where ``degraded`` lists the sources
+    obtained by a fallback fetcher instead of the first one of their chain. Raises FetchError or
     InvalidContent when any source cannot be obtained: a partial document would
     silently drop a whole policy from the new version.
     """
-    sources, mismatched, used = [], [], []
+    sources, mismatched, used, degraded = [], [], [], []
     for url in platform["scrapeUrls"][lang]:
         source = real_url(url)
-        fetched = fetch_source_text(url, lang, chain_for(platform, url))
+        chain = chain_for(platform, url)
+        fetched = fetch_source_text(url, lang, chain)
+        if fetched.fetcher != (chain or DEFAULT_CHAIN)[0]:
+            degraded.append(source)
         if not fetched.language_ok:
             mismatched.append(source)
             print(f"⚠️  {source} is in '{fetched.detected_language}', not '{lang}' (no localized page found).")
         sources.append((source, fetched.text))
         used.append(f"{source} via {fetched.fetcher}")
-    return sources, mismatched, used
+    return sources, mismatched, used, degraded
 
 
 def process_platform_lang(platform: dict, lang: str, force: bool = False) -> str:
@@ -208,7 +217,7 @@ def process_platform_lang(platform: dict, lang: str, force: bool = False) -> str
     print(f"🥷 Ninja analyzing: {label} — {len(platform['scrapeUrls'][lang])} source(s)...")
 
     try:
-        sources, mismatched, used = download_sources(platform, lang)
+        sources, mismatched, used, degraded = download_sources(platform, lang)
     except (FetchError, InvalidContent) as e:
         print(f"❌ {label}: {e}. Stored data left untouched.")
         return "failed"
@@ -235,6 +244,15 @@ def process_platform_lang(platform: dict, lang: str, force: bool = False) -> str
         changed = [u for u, h in source_hashes.items() if (current.get("source_hashes") or {}).get(u) != h]
         print(f"🔄 {label} changed since {current['version']}: {', '.join(changed) or 'source list'}")
 
+    # Different fetchers render the same page differently (menus, length, order): a text that differs only
+    # because the primary fetcher failed is noise, not a policy change. Keep the stored version and flag it.
+    if current and not force:
+        noisy = [u for u in degraded if (current.get("source_hashes") or {}).get(u) != source_hashes[u]]
+        if noisy:
+            print(f"❌ {label}: {', '.join(noisy)} came from a fallback fetcher and differs from the stored text; "
+                  f"not storing a version that may only reflect another fetcher. Stored data left untouched.")
+            return "failed"
+
     chunks = []  # (source_url, Chunk)
     for url, text in sources:
         chunks.extend((url, c) for c in chunk_document(text))
@@ -243,7 +261,11 @@ def process_platform_lang(platform: dict, lang: str, force: bool = False) -> str
     reusable = load_reusable_embeddings(current)
     missing = list(dict.fromkeys(t for t in texts if t not in reusable))
     print(f"   embedding {len(missing)} of {len(chunks)} chunks ({len(set(texts)) - len(missing)} reused from {current['version'] if current else '-'})...")
+    global _embedded_this_run
+    if _embedded_this_run and _embedded_this_run + len(missing) > EMBED_BUDGET:  # the first pair always runs
+        raise QuotaExhausted(f"run budget of {EMBED_BUDGET} embeddings reached ({_embedded_this_run} used, {label} needs {len(missing)})")
     fresh = dict(zip(missing, embed_chunks(missing))) if missing else {}
+    _embedded_this_run += len(missing)
     embeddings = [reusable[t] if t in reusable else fresh[t] for t in texts]
 
     changes = None
@@ -339,6 +361,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"❌ Unknown platform: '{args.platform}'. Valid options: {valid}")
             return 1
 
+    global _embedded_this_run
+    _embedded_this_run = 0
     results: dict[str, list[str]] = {"updated": [], "unchanged": [], "failed": [], "deferred": []}
     pairs = [(p, lang) for p in platforms_to_run for lang in p["scrapeUrls"]]
     for i, (platform, lang) in enumerate(pairs):
@@ -346,7 +370,7 @@ def main(argv: list[str] | None = None) -> int:
             outcome = process_platform_lang(platform, lang, force=args.force)
         except QuotaExhausted as e:
             # Not a failure: nothing was written for this pair, and the next run picks up where this one stopped.
-            print(f"⏸  Embeddings daily quota exhausted — the remaining pairs wait for the next run. ({e})")
+            print(f"⏸  Embeddings quota/budget reached — the remaining pairs wait for the next run. ({e})")
             results["deferred"] = [f"{p['id']}/{lg}" for p, lg in pairs[i:]]
             break
         results[outcome].append(f"{platform['id']}/{lang}")

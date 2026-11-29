@@ -68,6 +68,38 @@ def test_missing_dependency_is_skipped(chain):
 
 def test_chain_for_override():
     cfg = {"sourceFetchers": {"https://x.com/p": ["playwright", "jina"]}}
-    assert fetchers.chain_for(cfg, "https://r.jina.ai/https://x.com/p") == ["playwright", "jina"]
+    assert fetchers.chain_for(cfg, "https://r.jina.ai/https://x.com/p") == ["playwright", "jina", "firecrawl"]
     assert fetchers.chain_for(cfg, "https://r.jina.ai/https://x.com/other") is None
     assert fetchers.chain_for({}, "https://x.com/p") is None
+
+
+class _Resp:
+    def __init__(self, status=200, body=None): self.status_code, self._body = status, body or {}
+    def json(self): return self._body
+
+
+def test_firecrawl_is_skipped_without_a_key(monkeypatch):
+    monkeypatch.delenv("FIRECRAWL_API_KEY", raising=False)
+    with pytest.raises(fetchers.FetcherUnavailable):
+        fetchers._fetch_firecrawl("https://x.com/t", "en")
+
+
+def test_firecrawl_returns_the_markdown_and_sends_the_real_url(monkeypatch):
+    monkeypatch.setenv("FIRECRAWL_API_KEY", "k")
+    sent = {}
+
+    def post(url, headers, json, timeout):
+        sent.update(url=url, auth=headers["Authorization"], body=json)
+        return _Resp(200, {"success": True, "data": {"markdown": EN}})
+
+    monkeypatch.setattr(fetchers.requests, "post", post)
+    assert fetchers._fetch_firecrawl("https://r.jina.ai/https://x.com/t", "en") == EN
+    assert sent["auth"] == "Bearer k" and sent["body"]["url"] == "https://x.com/t"
+
+
+@pytest.mark.parametrize("resp", [_Resp(402), _Resp(200, {"success": False}), _Resp(200, {"success": True, "data": {}})])
+def test_firecrawl_errors_become_fetch_errors(monkeypatch, resp):
+    monkeypatch.setenv("FIRECRAWL_API_KEY", "k")
+    monkeypatch.setattr(fetchers.requests, "post", lambda *a, **k: resp)
+    with pytest.raises(scraping.FetchError):
+        fetchers._fetch_firecrawl("https://x.com/t", "en")
