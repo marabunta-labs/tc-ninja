@@ -42,10 +42,11 @@ def test_language_preference_over_earlier_wrong_language(chain):
     assert r.fetcher == "b" and r.language_ok
 
 
-def test_wrong_language_only_returns_best_with_flag(chain):
+def test_wrong_language_only_returns_the_preferred_fetcher_with_flag(chain):
+    # Not the longest: which fetcher is longest varies between runs and would make the stored text flap.
     chain(a=lambda u, l: EN, b=lambda u, l: EN + EN)
     r = fetchers.fetch_source_text("https://x.com", "es", ["a", "b"])
-    assert r.fetcher == "b" and not r.language_ok and r.detected_language == "en"
+    assert r.fetcher == "a" and not r.language_ok and r.detected_language == "en"
 
 
 def test_all_fail_lists_each_failure(chain):

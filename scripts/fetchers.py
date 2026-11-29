@@ -193,7 +193,7 @@ def chain_for(platform_cfg: dict, url: str) -> list[str] | None:
 def fetch_source_text(url: str, lang: str, fetchers: list[str] | None = None) -> Fetched:
     """Try each fetcher in order; first valid + right-language result wins.
 
-    Falls back to the best valid (longest) result with ``language_ok=False`` if
+    Falls back to the first valid result (the chain's preferred fetcher) with ``language_ok=False`` if
     none matches *lang*; raises FetchError listing every failure if none is valid.
     """
     chain = fetchers or DEFAULT_CHAIN
@@ -225,5 +225,5 @@ def fetch_source_text(url: str, lang: str, fetchers: list[str] | None = None) ->
         failures.append(f"{name}: language mismatch (expected {lang}, got {detected})")
         valid.append(result)
     if valid:
-        return max(valid, key=lambda f: len(f.text))
+        return valid[0]  # the chain is ordered by completeness: the first one is the preferred (and stable) choice
     raise FetchError(f"{scraping.real_url(url)} — all fetchers failed: " + "; ".join(failures))
