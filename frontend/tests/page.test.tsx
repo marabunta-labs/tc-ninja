@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import Home from "../app/page";
+import Home from "../components/ChatApp";
 
 describe("Home page component", () => {
   it("renders the T&C NINJA heading", () => {
@@ -58,5 +58,12 @@ describe("Home page component", () => {
       (btn) => btn.className.includes("group")
     );
     expect(quickActions.length).toBe(4);
+  });
+});
+
+describe("Home page children (About section)", () => {
+  it("renders children while the chat is empty", () => {
+    render(<Home><p>about text</p></Home>);
+    expect(screen.getByText("about text")).toBeInTheDocument();
   });
 });

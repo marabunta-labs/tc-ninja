@@ -143,7 +143,7 @@ tc-ninja/
 │   │       ├── index.ts     # Reads from shared.json
 │   │       └── icons.tsx    # Generic SVG renderer — reads icon data from shared.json
 │   ├── locales/             # i18n UI strings (en.ts, es.ts) — redFlags derived from shared.json
-│   ├── tests/               # 17 vitest tests
+│   ├── tests/               # 18 vitest tests
 │   ├── package.json
 │   └── vitest.config.ts
 ├── scripts/
@@ -265,7 +265,7 @@ cd scripts && uv run --group dev pytest -v
 cd scripts && uv run python eval/eval_retrieval.py --chunk baseline --model minilm --search vector
 cd scripts && uv run python eval/eval_retrieval.py --chunk 1000s --model e5-small --search hybrid --rewrite --rerank
 
-# Frontend (17 tests)
+# Frontend (18 tests)
 cd frontend && npx vitest run
 ```
 

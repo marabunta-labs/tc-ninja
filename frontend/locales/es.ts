@@ -58,5 +58,6 @@ export default {
   footer: {
     version: "T&C Ninja v1.0",
     createdBy: "Creado por",
+    privacy: "Privacidad",
   },
 } as const;
