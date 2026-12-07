@@ -1,0 +1,12 @@
+# T&C Ninja
+
+> Ask what social media Terms & Conditions really say. Plain-language answers about Instagram, TikTok, X and more, based on the official policies.
+
+## Pages
+- [T&C Ninja — Terms & Conditions Analyzer](https://tc-ninja.vercel.app/): Ask what social media Terms & Conditions really say. Plain-language answers about Instagram, TikTok, X and more, based on the official policies.
+
+## About
+- [Marabunta Labs](https://marabunta-labs.vercel.app/): the lab that builds T&C Ninja and other free tools.
+
+## Optional
+- [Privacy and cookie policy](https://tc-ninja.vercel.app/privacy): How T&C Ninja handles your questions, logs and optional Google Analytics cookies. Política de privacidad y cookies en inglés y español.
