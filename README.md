@@ -181,6 +181,8 @@ SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 GEMINI_API_KEY=your-gemini-api-key   # chat + embeddings (backend) and embeddings of the scraper
 ```
 
+The frontend reads `NEXT_PUBLIC_BACKEND_URL` (defaults to `http://localhost:8000`) and, optionally, `NEXT_PUBLIC_GA_ID` (a Google Analytics 4 measurement ID). Without `NEXT_PUBLIC_GA_ID` the cookie banner and GA4 stay inert; with it, GA4 loads only after the visitor accepts the banner. The privacy policy lives at `/privacy`.
+
 ### Database Setup
 
 Run in your Supabase SQL editor:
