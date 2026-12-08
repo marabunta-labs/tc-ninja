@@ -830,6 +830,21 @@ const getBaseFlags = useCallback(() => {
               marabunta
             </a> • <Link href="/privacy" className="underline underline-offset-2 hover:text-zinc-400">{t.footer.privacy}</Link> • {selectedPlatforms.length} {t.platforms.activePlatforms}
           </p>
+          <p className="text-[10px] text-center text-zinc-600 mt-2 uppercase tracking-[0.2em]">
+            <a
+              href="https://ko-fi.com/marabunta"
+              target="_blank"
+              rel="noopener noreferrer"
+              title={t.footer.kofiLabel}
+              aria-label={t.footer.kofiLabel}
+              onClick={() => {
+                if (typeof window.gtag === 'function') window.gtag('event', 'kofi_click', { project: 'tc-ninja', link_url: 'https://ko-fi.com/marabunta' });
+              }}
+              className="underline underline-offset-2 hover:text-zinc-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-300"
+            >
+              {t.footer.kofi}
+            </a>
+          </p>
         </div>
       </div>
     </main>

@@ -59,5 +59,7 @@ export default {
     version: "T&C Ninja v1.0",
     createdBy: "Created by",
     privacy: "Privacy",
+    kofi: "☕ Buy me a coffee",
+    kofiLabel: "Support this project with a tip on Ko-fi",
   },
 } as const;
