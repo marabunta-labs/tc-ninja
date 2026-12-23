@@ -6,6 +6,7 @@ import Link from 'next/link';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { getTranslations, type Locale } from '../locales';
+import { track } from '../lib/posthog';
 import { PLATFORM_IDS } from '../config/platforms';
 import { getPlatformIcon } from '../config/platforms/icons';
 
@@ -202,6 +203,7 @@ const getBaseFlags = useCallback(() => {
     }
     
     setQuestion('');
+    track('question_asked', { auto_detect: autoDetect, platforms: selectedPlatforms.length, mode: responseMode });
     
     const newUserMessage = { role: 'user' as const, content: currentQuestion };
     setMessages(prev => [...prev, newUserMessage]);
@@ -288,6 +290,7 @@ const getBaseFlags = useCallback(() => {
           text += decoder.decode(value, { stream: true });
           
           if (isFirstChunk) {
+            track('answer_received', { ttfb_ms: Math.round(performance.now() - fetchStart), overload_warning: overloadShown });
             setStatusMessage('');
             setLoading(false);
             // If overload warning was already shown, replace it with the real answer
@@ -318,6 +321,7 @@ const getBaseFlags = useCallback(() => {
       clearTimeout(warnTimeout);
       clearTimeout(hardTimeout);
       const isAbort = err instanceof Error && err.name === 'AbortError';
+      track('question_failed', { timeout: isAbort, message: err instanceof Error ? err.message : String(err) });
       if (isAbort) {
         // Hard abort after 2 min — add a final error below the overload warning
         setMessages(prev => [...prev, { role: 'system', content: t.chat.connectionError }]);

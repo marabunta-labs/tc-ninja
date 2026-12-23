@@ -2,8 +2,9 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Script from "next/script";
+import { startPostHog, stopPostHog } from "../lib/posthog";
 
-// GA4 only loads after the visitor accepts. Without NEXT_PUBLIC_GA_ID nothing renders.
+// GA4 and PostHog only load after the visitor accepts. Without NEXT_PUBLIC_GA_ID nothing renders.
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
 const STORAGE_KEY = "ga-consent";
 
@@ -21,7 +22,7 @@ const TEXT = {
   es: {
     label: "Aviso de cookies",
     message:
-      "Usamos Google Analytics para entender cómo se usa esta web y mejorarla. Solo se activa si lo aceptas.",
+      "Usamos Google Analytics y PostHog para entender cómo se usa esta web y mejorarla. Solo se activa si lo aceptas.",
     more: "Más información",
     accept: "Aceptar",
     reject: "Rechazar",
@@ -29,7 +30,7 @@ const TEXT = {
   en: {
     label: "Cookie notice",
     message:
-      "We use Google Analytics to understand how this site is used and improve it. It only runs if you accept.",
+      "We use Google Analytics and PostHog to understand how this site is used and improve it. It only runs if you accept.",
     more: "Learn more",
     accept: "Accept",
     reject: "Reject",
@@ -128,6 +129,11 @@ export default function CookieConsent({
 
   useEffect(() => {
     if (GA_ID && choice === "denied") clearAnalyticsCookies(GA_ID);
+  }, [choice]);
+
+  useEffect(() => {
+    if (choice === "granted") startPostHog();
+    else if (choice === "denied") stopPostHog();
   }, [choice]);
 
   if (!GA_ID || choice === "ssr") return null;

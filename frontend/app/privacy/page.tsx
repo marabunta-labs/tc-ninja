@@ -73,10 +73,13 @@ export default function PrivacyPage() {
             addresses. It sets the <code>_ga</code> and <code>_ga_&lt;ID&gt;</code> cookies (up to 2 years). We do not
             use this data for advertising or to build personal profiles. If you reject, nothing is loaded.
           </p>
+          <p>
+            <strong>Product analytics and errors (only with your consent).</strong> If you click &ldquo;Accept&rdquo;, we also use PostHog (data hosted in the EU) to see how the site is used and to catch bugs: page views, whether a question was sent and answered (and how long the answer took), device and browser type, and technical errors on the site (error message and trace). The text of your questions and answers is never sent to PostHog. PostHog receives your IP address with each event, uses it only to estimate country and city, and does not store it. It keeps a random identifier in your browser (localStorage and the <code>ph_…_posthog</code> cookie, up to 1 year) that is not linked to your account or email. We do not record your screen or use this data for advertising. If you click &ldquo;Reject&rdquo; or do not answer, PostHog is not loaded.
+          </p>
 
           <h2 className={H2}>3. Legal basis</h2>
           <p>
-            Your consent (GDPR art. 6.1(a) and Spanish LSSI art. 22.2) for Google Analytics. You can withdraw it at any
+            Your consent (GDPR art. 6.1(a) and Spanish LSSI art. 22.2) for Google Analytics and PostHog. You can withdraw it at any
             time with the button below or by clearing your browser cookies. Rejecting does not limit your use of the
             site. Processing your questions to answer them, and keeping basic technical logs, rests on our legitimate
             interest in providing and securing the service (art. 6.1(f)).
@@ -86,12 +89,12 @@ export default function PrivacyPage() {
           <p>
             Google Ireland Limited provides Google Analytics, and Google provides the Gemini API; both may transfer
             data to Google LLC (USA) under the EU-US Data Privacy Framework. Other processors: Vercel (frontend
-            hosting and Web Analytics) and Supabase (database of public documents).
+            hosting and Web Analytics), PostHog (product analytics and errors, only with your consent; data hosted in the EU) and Supabase (database of public documents).
           </p>
 
           <h2 className={H2}>5. Retention</h2>
           <p>
-            Google Analytics data is kept for up to 14 months. T&amp;C Ninja does not store your questions. Technical
+            Google Analytics data is kept for up to 14 months and PostHog data for up to 1 year. T&amp;C Ninja does not store your questions. Technical
             logs are kept only for the time needed to operate and debug the service.
           </p>
 
@@ -159,10 +162,13 @@ export default function PrivacyPage() {
             direcciones IP. Instala las cookies <code>_ga</code> y <code>_ga_&lt;ID&gt;</code> (hasta 2 años). No
             usamos estos datos para publicidad ni para elaborar perfiles personales. Si rechazas, no se carga nada.
           </p>
+          <p>
+            <strong>Analítica de producto y errores (solo con tu consentimiento).</strong> Si pulsas «Aceptar», usamos también PostHog (con los datos alojados en la UE) para saber cómo se usa la web y detectar fallos: páginas vistas, si se envió una pregunta y se recibió respuesta (y cuánto tardó), tipo de dispositivo y navegador, y los errores técnicos de la web (mensaje y traza del fallo). El texto de tus preguntas y de las respuestas no se envía nunca a PostHog. PostHog recibe tu dirección IP con cada evento, la usa solo para estimar el país y la ciudad y no la guarda. Guarda en tu navegador un identificador aleatorio (localStorage y la cookie <code>ph_…_posthog</code>, hasta 1 año) que no está vinculado a tu cuenta ni a tu correo. No grabamos tu pantalla ni usamos estos datos para publicidad. Si pulsas «Rechazar» o no respondes, PostHog no se carga.
+          </p>
 
           <h2 className={H2}>3. Base legal</h2>
           <p>
-            Tu consentimiento (art. 6.1.a RGPD y art. 22.2 LSSI) para la analítica con Google Analytics. Puedes
+            Tu consentimiento (art. 6.1.a RGPD y art. 22.2 LSSI) para la analítica con Google Analytics y PostHog. Puedes
             retirarlo en cualquier momento con el botón de abajo o borrando las cookies del navegador. Rechazar no
             limita el uso de la web. El tratamiento de tus preguntas para responderlas y los registros técnicos básicos
             se basan en nuestro interés legítimo en prestar y proteger el servicio (art. 6.1.f).
@@ -172,13 +178,13 @@ export default function PrivacyPage() {
           <p>
             Google Ireland Limited presta el servicio de Google Analytics y Google presta la API de Gemini; ambos
             pueden transferir datos a Google LLC (EE. UU.) bajo el Marco de Privacidad de Datos UE-EE. UU. Otros
-            encargados: Vercel (alojamiento del frontend y Web Analytics) y Supabase (base de datos de documentos
+            encargados: Vercel (alojamiento del frontend y Web Analytics), PostHog (analítica de producto y errores, solo con tu consentimiento; datos alojados en la UE) y Supabase (base de datos de documentos
             públicos).
           </p>
 
           <h2 className={H2}>5. Conservación</h2>
           <p>
-            Los datos de Google Analytics se conservan hasta 14 meses. T&amp;C Ninja no guarda tus preguntas. Los
+            Los datos de Google Analytics se conservan hasta 14 meses y los de PostHog, hasta 1 año. T&amp;C Ninja no guarda tus preguntas. Los
             registros técnicos se conservan solo el tiempo necesario para operar y depurar el servicio.
           </p>
 
