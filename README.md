@@ -181,6 +181,8 @@ SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 GEMINI_API_KEY=your-gemini-api-key   # chat + embeddings (backend) and embeddings of the scraper
 ```
 
+Optional, backend only: `POSTHOG_KEY` (PostHog project API key) sends the backend's `ERROR` log records to PostHog Error Tracking, attributed to the frontend host (`POSTHOG_SITE`, default `tc-ninja.vercel.app`; `POSTHOG_HOST` for a non-EU project). Only the log template is sent, never its arguments (they can carry user text); the full message stays in the Render logs. Off while empty.
+
 The frontend reads `NEXT_PUBLIC_BACKEND_URL` (defaults to `http://localhost:8000`) and, optionally, `NEXT_PUBLIC_GA_ID` (a Google Analytics 4 measurement ID). Without `NEXT_PUBLIC_GA_ID` the cookie banner and GA4 stay inert; with it, GA4 loads only after the visitor accepts the banner. The privacy policy lives at `/privacy`. PostHog (product events and frontend errors) rides on the same consent: set `NEXT_PUBLIC_POSTHOG_KEY` (and `NEXT_PUBLIC_POSTHOG_HOST` for a non-EU project); without it nothing loads. Events are tracked with `track()` from `frontend/lib/posthog.ts`.
 
 ### Database Setup

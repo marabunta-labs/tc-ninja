@@ -18,7 +18,9 @@ import math
 import time
 import re
 import logging
+import threading
 import urllib.parse
+import urllib.request
 import uuid
 from pathlib import Path
 
@@ -53,6 +55,53 @@ logging.basicConfig(
     datefmt="%Y-%m-%dT%H:%M:%S",
 )
 logger = logging.getLogger("tc-ninja")
+
+
+class PostHogErrorHandler(logging.Handler):
+    """Sends ERROR log records to PostHog Error Tracking (off without POSTHOG_KEY).
+
+    Only the log *template* is sent, never its arguments (they can carry user text); the full message
+    stays in the Render logs. The same template is sent at most once a minute.
+    """
+
+    def __init__(self, key: str, host: str, site: str):
+        super().__init__(level=logging.ERROR)
+        self._key, self._host, self._site = key, host, site
+        self._seen: dict[str, float] = {}
+
+    def emit(self, record: logging.LogRecord) -> None:
+        template = str(record.msg)
+        now = time.time()
+        if now - self._seen.get(template, 0) < 60:
+            return
+        self._seen[template] = now
+        body = json.dumps({
+            "api_key": self._key, "event": "$exception", "distinct_id": "tc-ninja-server",
+            "properties": {
+                "$process_person_profile": False, "$geoip_disable": True, "$host": self._site, "source": "server",
+                "$exception_list": [{
+                    "type": "BackendError", "value": template,
+                    "mechanism": {"handled": True, "synthetic": False},
+                    "stacktrace": {"type": "raw", "frames": []},
+                }],
+            },
+        }).encode()
+        threading.Thread(target=self._send, args=(body,), daemon=True).start()
+
+    def _send(self, body: bytes) -> None:
+        try:
+            req = urllib.request.Request(self._host + "/capture/", data=body, headers={"Content-Type": "application/json"})
+            urllib.request.urlopen(req, timeout=5).close()
+        except Exception:
+            pass  # error reporting must never break the app
+
+
+if os.getenv("POSTHOG_KEY"):
+    logger.addHandler(PostHogErrorHandler(
+        os.environ["POSTHOG_KEY"],
+        os.getenv("POSTHOG_HOST", "https://eu.i.posthog.com").rstrip("/"),
+        os.getenv("POSTHOG_SITE", "tc-ninja.vercel.app"),  # $host of the frontend, so the panel shows it under this project
+    ))
 
 # Thresholds (ms) for slow-request warnings
 SLOW_THRESHOLD_WARN_MS = 5_000    # warn in logs

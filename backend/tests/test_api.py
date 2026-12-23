@@ -387,3 +387,25 @@ class TestConstants:
     def test_valid_modes_set(self):
         assert "explanation" in VALID_MODES
         assert "legal" in VALID_MODES
+
+
+def test_posthog_error_handler_sends_template_once_and_never_the_arguments():
+    import json
+    import logging
+    import threading
+
+    sent = []
+    done = threading.Event()
+    handler = main.PostHogErrorHandler("phc_test", "http://ph.invalid", "tc-ninja.vercel.app")
+    handler._send = lambda body: (sent.append(json.loads(body)), done.set())
+    log = logging.getLogger("tc-ninja-test-ph")
+    log.addHandler(handler)
+    log.error("ask error: %s", "texto secreto del usuario")
+    log.error("ask error: %s", "otro texto")  # same template within a minute: not sent again
+    log.info("not an error")
+    assert done.wait(2)
+    assert len(sent) == 1
+    props = sent[0]["properties"]
+    assert sent[0]["event"] == "$exception" and props["$host"] == "tc-ninja.vercel.app"
+    assert props["$exception_list"][0]["value"] == "ask error: %s"
+    assert "secreto" not in json.dumps(sent[0])
